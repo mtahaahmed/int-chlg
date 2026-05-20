@@ -103,6 +103,34 @@ flowchart TD
 
 ---
 
+## Docker Hub
+
+Both **linux/amd64** (Intel/AMD) and **linux/arm64** (Apple Silicon, AWS Graviton) are included in a single multi-arch manifest — Docker pulls the right layer for your chip automatically.
+
+```bash
+docker pull your-dockerhub-username/csv-processor:latest
+```
+
+To inspect which architectures are in the manifest:
+
+```bash
+docker buildx imagetools inspect your-dockerhub-username/csv-processor:latest
+```
+
+### Build and push multi-arch manually
+
+Requires Docker Desktop with Buildx enabled:
+
+```bash
+docker buildx create --use --name multiarch
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -t your-dockerhub-username/csv-processor:latest \
+  --push .
+```
+
+---
+
 ## Running Locally (Docker)
 
 ```bash
