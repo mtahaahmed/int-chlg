@@ -12,7 +12,7 @@ commonLabels:
   cluster: local
 
 image:
-  repository: "your-registry/csv-processor"
+  repository: "tahakarachi/csv-processor"
   tag: "latest"
   pullPolicy: IfNotPresent
 

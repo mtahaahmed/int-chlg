@@ -119,12 +119,45 @@ docker buildx imagetools inspect your-dockerhub-username/csv-processor:latest
 
 ### Build and push multi-arch manually
 
-Requires Docker Desktop with Buildx enabled:
+Requires Docker + Buildx. If you are using **Colima**, point Docker at its socket first:
 
 ```bash
-docker buildx create --use --name multiarch
+export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
+```
+
+Create a multi-platform builder (once):
+
+```bash
+docker buildx create --use --name multiarch --driver docker-container
+```
+
+Build and push:
+
+```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
+  --provenance=false \
+  -t your-dockerhub-username/csv-processor:latest \
+  --push .
+```
+
+> `--provenance=false` disables OCI attestation blobs that newer buildx versions
+> attach by default — Docker Hub rejects them with a `400 Bad Request` in some
+> Buildx/Colima configurations.
+
+**ARM64 emulation requires QEMU binfmt handlers** in the Colima VM. If you see
+`exec format error` for `linux/arm64`, register the handler first (re-run after Colima restart):
+
+```bash
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+```
+
+To build amd64 only (no emulation needed):
+
+```bash
+docker buildx build \
+  --platform linux/amd64 \
+  --provenance=false \
   -t your-dockerhub-username/csv-processor:latest \
   --push .
 ```
