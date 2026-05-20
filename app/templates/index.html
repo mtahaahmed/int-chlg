@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Processor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+  </svg>
+  <h1>CSV Processor</h1>
+</header>
+
+<main>
+
+  {% if error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <!-- Upload -->
+  <div class="card">
+    <p class="card-title">Upload CSV</p>
+    <form id="upload-form" method="post" action="/upload" enctype="multipart/form-data">
+      <div class="upload-zone">
+        <p>Select a <code>.csv</code> file to parse and upload to S3</p>
+        <label for="file-input">Browse file</label>
+        <input type="file" id="file-input" name="file" accept=".csv"
+               onchange="document.getElementById('chosen-name').textContent = this.files[0]?.name || ''">
+        <span id="chosen-name"></span>
+      </div>
+      <button type="submit" class="btn" id="submit-btn">
+        <span class="spinner" id="spinner"></span>
+        Process &amp; Upload
+      </button>
+    </form>
+  </div>
+
+  <!-- Result -->
+  {% if result %}
+  <div class="card">
+    <p class="card-title">
+      Result — {{ result.filename }}
+      <span class="row-badge">{{ result.rows | length }} rows</span>
+      <span class="success-tag">✓ Uploaded to S3</span>
+    </p>
+    {% if result.rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in result.rows %}
+          <tr>{% for h in result.headers %}<td>{{ row.get(h, '') }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No rows found in this file.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- History -->
+  <div class="card">
+    <p class="card-title">Previously Processed Files</p>
+    {% if files %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Filename</th>
+            <th>Rows</th>
+            <th>Processed At</th>
+            <th>S3 Key</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in files %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ f.filename }}</td>
+            <td><span class="row-badge">{{ f.row_count }}</span></td>
+            <td>{{ f.processed_at }}</td>
+            <td class="mono">{{ f.s3_key }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No files processed yet.</p>
+    {% endif %}
+  </div>
+
+</main>
+
+<script>
+  document.getElementById('upload-form').addEventListener('submit', function(e) {
+    var btn = document.getElementById('submit-btn');
+    var spinner = document.getElementById('spinner');
+    btn.disabled = true;
+    spinner.style.display = 'block';
+  });
+</script>
+
+</body>
+</html>
