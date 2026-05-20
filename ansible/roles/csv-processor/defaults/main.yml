@@ -13,3 +13,4 @@ csv_processor_aws_region: "us-east-1"
 csv_processor_iam_role_arn: ""
 csv_processor_service_type: ClusterIP
 csv_processor_nginx_image: "nginx:1.27-alpine"
+aws_account_id: "000000000000"

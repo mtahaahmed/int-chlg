@@ -11,5 +11,6 @@ csv_processor_hpa_memory_utilization: 85
 csv_processor_s3_bucket: "staging-csv-processor-files"
 csv_processor_aws_region: "us-east-1"
 csv_processor_iam_role_arn: "arn:aws:iam::111122223333:role/staging-csv-processor-s3-role"
+aws_account_id: "111122223333"
 csv_processor_service_type: ClusterIP
 csv_processor_nginx_image: "nginx:1.27-alpine"

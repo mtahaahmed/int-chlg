@@ -3,6 +3,13 @@
 # Context : {{ k8s_context }}
 # Env     : {{ environment }}
 
+commonLabels:
+  app: csv-processor
+  env: "{{ environment }}"
+  region: "{{ csv_processor_aws_region }}"
+  account: "{{ aws_account_id }}"
+  cluster: "{{ inventory_hostname }}"
+
 image:
   repository: "{{ csv_processor_image_repository }}"
   tag: "{{ csv_processor_image_tag }}"

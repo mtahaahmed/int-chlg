@@ -26,11 +26,24 @@ helm.sh/chart: {{ include "csv-processor.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- with .Values.commonLabels }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}
 
 {{- define "csv-processor.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "csv-processor.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{/* Pod template labels: selectorLabels + commonLabels.
+     Kept separate from selectorLabels so spec.selector.matchLabels stays
+     immutable — adding commonLabels there would break upgrades. */}}
+{{- define "csv-processor.podLabels" -}}
+{{ include "csv-processor.selectorLabels" . }}
+{{- with .Values.commonLabels }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}
 
 {{- define "csv-processor.serviceAccountName" -}}

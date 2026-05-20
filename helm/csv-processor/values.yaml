@@ -1,6 +1,16 @@
 nameOverride: ""
 fullnameOverride: ""
 
+# Labels propagated to every Kubernetes object and pod template.
+# Override per environment via Ansible (ansible/environments/*.yml → values.yaml.j2).
+# Do NOT use selector label keys here (app.kubernetes.io/name, app.kubernetes.io/instance).
+commonLabels:
+  app: csv-processor
+  env: dev
+  region: us-east-1
+  account: "000000000000"   # AWS account ID
+  cluster: local
+
 image:
   repository: "your-registry/csv-processor"
   tag: "latest"

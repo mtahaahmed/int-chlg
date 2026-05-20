@@ -12,7 +12,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "csv-processor.selectorLabels" . | nindent 8 }}
+        {{- include "csv-processor.podLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "csv-processor.serviceAccountName" . }}
 
