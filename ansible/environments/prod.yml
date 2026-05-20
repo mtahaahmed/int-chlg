@@ -2,6 +2,7 @@
 # Production environment — referenced by all hosts with environment: prod
 csv_processor_image_repository: "your-registry/csv-processor"
 csv_processor_image_tag: "1.0.0"
+csv_processor_app_env: "prod"
 csv_processor_replica_count: 3
 csv_processor_hpa_enabled: true
 csv_processor_hpa_min_replicas: 3

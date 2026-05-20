@@ -36,12 +36,19 @@ spec:
               containerPort: 8000
               protocol: TCP
           env:
+            - name: APP_ENV
+              value: {{ .Values.env.APP_ENV | quote }}
             - name: S3_BUCKET_NAME
               value: {{ .Values.env.S3_BUCKET_NAME | quote }}
             - name: AWS_DEFAULT_REGION
               value: {{ .Values.env.AWS_DEFAULT_REGION | quote }}
             - name: DB_PATH
               value: {{ .Values.env.DB_PATH | quote }}
+          {{- if .Values.existingAwsSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingAwsSecret }}
+          {{- end }}
           volumeMounts:
             - name: db-data
               mountPath: /app/data

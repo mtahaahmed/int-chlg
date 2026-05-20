@@ -2,6 +2,7 @@
 # Staging environment — referenced by all hosts with environment: staging
 csv_processor_image_repository: "your-registry/csv-processor"
 csv_processor_image_tag: "latest"
+csv_processor_app_env: "staging"
 csv_processor_replica_count: 1
 csv_processor_hpa_enabled: true
 csv_processor_hpa_min_replicas: 1

@@ -36,6 +36,7 @@ hpa:
   memoryUtilization: {{ csv_processor_hpa_memory_utilization }}
 
 env:
+  APP_ENV: "{{ csv_processor_app_env }}"
   S3_BUCKET_NAME: "{{ csv_processor_s3_bucket }}"
   AWS_DEFAULT_REGION: "{{ csv_processor_aws_region }}"
   DB_PATH: "data/files.db"

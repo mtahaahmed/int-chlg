@@ -1,0 +1,22 @@
+# Local Minikube overrides — pass with: helm upgrade --install ... -f values.local.yaml
+# Do not commit real credentials here.
+
+image:
+  repository: csv-processor
+  tag: local
+  pullPolicy: Never       # image was loaded directly into minikube, skip registry pull
+
+replicaCount: 1
+
+hpa:
+  minReplicas: 1
+  maxReplicas: 3
+
+existingAwsSecret: aws-credentials   # kubectl create secret ... (see MINIKUBE.md)
+
+commonLabels:
+  app: csv-processor
+  env: local
+  region: us-east-1
+  account: "000000000000"
+  cluster: minikube

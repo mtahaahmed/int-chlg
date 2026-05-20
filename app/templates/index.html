@@ -13,9 +13,18 @@
     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
   </svg>
   <h1>CSV Processor</h1>
+  <span class="env-badge env-{{ app_env }}">{{ app_env }}</span>
 </header>
 
 <main>
+
+  {% if not s3_configured %}
+  <div class="warn-box">
+    <strong>S3 not configured.</strong>
+    Running in <strong>{{ app_env }}</strong> mode — CSV files will be parsed and displayed but not archived.
+    Set <code>S3_BUCKET_NAME</code> (and AWS credentials) to enable S3 upload.
+  </div>
+  {% endif %}
 
   {% if error %}
   <div class="error-box">{{ error }}</div>
@@ -26,7 +35,7 @@
     <p class="card-title">Upload CSV</p>
     <form id="upload-form" method="post" action="/upload" enctype="multipart/form-data">
       <div class="upload-zone">
-        <p>Select a <code>.csv</code> file to parse and upload to S3</p>
+        <p>Select a <code>.csv</code> file to parse{% if s3_configured %} and upload to S3{% endif %}</p>
         <label for="file-input">Browse file</label>
         <input type="file" id="file-input" name="file" accept=".csv"
                onchange="document.getElementById('chosen-name').textContent = this.files[0]?.name || ''">
@@ -34,7 +43,7 @@
       </div>
       <button type="submit" class="btn" id="submit-btn">
         <span class="spinner" id="spinner"></span>
-        Process &amp; Upload
+        Process{% if s3_configured %} &amp; Upload{% endif %}
       </button>
     </form>
   </div>
@@ -45,8 +54,17 @@
     <p class="card-title">
       Result — {{ result.filename }}
       <span class="row-badge">{{ result.rows | length }} rows</span>
-      <span class="success-tag">✓ Uploaded to S3</span>
+      {% if result.s3_warning %}
+        <span class="warn-tag">⚠ Not archived</span>
+      {% else %}
+        <span class="success-tag">✓ Uploaded to S3</span>
+      {% endif %}
     </p>
+
+    {% if result.s3_warning %}
+    <div class="warn-box" style="margin-bottom:1rem">{{ result.s3_warning }}</div>
+    {% endif %}
+
     {% if result.rows %}
     <div class="table-wrap">
       <table>

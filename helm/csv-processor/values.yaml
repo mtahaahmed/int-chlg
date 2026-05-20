@@ -43,9 +43,15 @@ hpa:
   memoryUtilization: 80
 
 env:
+  APP_ENV: "dev"          # dev: graceful S3 degradation | prod: hard fail on missing/unreachable S3
   S3_BUCKET_NAME: ""
   AWS_DEFAULT_REGION: "us-east-1"
   DB_PATH: "data/files.db"
+
+# Name of an existing Kubernetes Secret whose keys are AWS_ACCESS_KEY_ID
+# and AWS_SECRET_ACCESS_KEY.  Used for local/non-IRSA environments.
+# Leave empty when using IRSA (the IAM role covers credentials).
+existingAwsSecret: ""
 
 resources:
   app:
