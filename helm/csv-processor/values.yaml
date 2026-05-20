@@ -1,0 +1,54 @@
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: "your-registry/csv-processor"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+nginx:
+  image: "nginx:1.27-alpine"
+
+service:
+  type: ClusterIP
+  port: 80
+
+# ── Service Account & IRSA ────────────────────────────────────────────────────
+# To bind this service account to an AWS IAM role (IRSA on EKS):
+#   1. Create an IAM role with the trust policy shown in the README.
+#   2. Set iamRoleArn to the role ARN below (or pass via --set or Ansible env vars).
+#   3. Helm will annotate the ServiceAccount so the EKS pod identity webhook picks it up.
+serviceAccount:
+  create: true
+  name: ""
+  iamRoleArn: ""  # e.g. arn:aws:iam::111122223333:role/csv-processor-s3-role
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  cpuUtilization: 70
+  memoryUtilization: 80
+
+env:
+  S3_BUCKET_NAME: ""
+  AWS_DEFAULT_REGION: "us-east-1"
+  DB_PATH: "data/files.db"
+
+resources:
+  app:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+  nginx:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"

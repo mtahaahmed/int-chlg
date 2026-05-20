@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "csv-processor.fullname" . }}
+  labels:
+    {{- include "csv-processor.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "csv-processor.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "csv-processor.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "csv-processor.serviceAccountName" . }}
+
+      # Copy static assets from the app image into the shared emptyDir volume
+      # so nginx can serve them directly without routing through the app process.
+      initContainers:
+        - name: copy-static
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "cp -r /app/app/static/. /shared/"]
+          volumeMounts:
+            - name: static-files
+              mountPath: /shared
+
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: S3_BUCKET_NAME
+              value: {{ .Values.env.S3_BUCKET_NAME | quote }}
+            - name: AWS_DEFAULT_REGION
+              value: {{ .Values.env.AWS_DEFAULT_REGION | quote }}
+            - name: DB_PATH
+              value: {{ .Values.env.DB_PATH | quote }}
+          volumeMounts:
+            - name: db-data
+              mountPath: /app/data
+          resources:
+            {{- toYaml .Values.resources.app | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+        - name: nginx
+          image: {{ .Values.nginx.image | quote }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          volumeMounts:
+            - name: static-files
+              mountPath: /usr/share/nginx/html/static
+              readOnly: true
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d
+          resources:
+            {{- toYaml .Values.resources.nginx | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+      volumes:
+        - name: static-files
+          emptyDir: {}        # shared between init container and nginx; no NFS needed
+        - name: db-data
+          emptyDir: {}        # NOTE: data is per-pod; use an external DB for persistence
+        - name: nginx-config
+          configMap:
+            name: {{ include "csv-processor.fullname" . }}-nginx
