@@ -1,0 +1,24 @@
+---
+# Deploy csv-processor to one or more Kubernetes clusters.
+#
+# All clusters:       ansible-playbook playbooks/deploy.yml
+# Production only:    ansible-playbook playbooks/deploy.yml --limit production
+# Single cluster:     ansible-playbook playbooks/deploy.yml --limit prod-eu-west-1
+# Dry-run:            ansible-playbook playbooks/deploy.yml --check
+#
+# Each cluster is a host in inventory/clusters.yml with its own kubeconfig_path,
+# k8s_context, environment, and helm_namespace.  Hosts in the same group share
+# the same environment file (environments/<environment>.yml).
+
+- name: Deploy csv-processor to Kubernetes clusters
+  hosts: all
+  connection: local
+  gather_facts: false
+
+  pre_tasks:
+    - name: Load environment-specific variables
+      include_vars:
+        file: "{{ playbook_dir }}/../environments/{{ environment }}.yml"
+
+  roles:
+    - role: csv-processor

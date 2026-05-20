@@ -1,0 +1,43 @@
+---
+- name: Ensure namespace exists
+  kubernetes.core.k8s:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ k8s_context }}"
+    api_version: v1
+    kind: Namespace
+    name: "{{ helm_namespace }}"
+    state: present
+
+- name: Render Helm values from template
+  template:
+    src: values.yaml.j2
+    dest: "/tmp/csv-processor-values-{{ inventory_hostname }}.yaml"
+    mode: "0600"
+  changed_when: false
+
+- name: Deploy Helm chart
+  kubernetes.core.helm:
+    kubeconfig: "{{ kubeconfig_path }}"
+    context: "{{ k8s_context }}"
+    name: "{{ helm_release_name }}"
+    chart_ref: "{{ helm_chart_path }}"
+    release_namespace: "{{ helm_namespace }}"
+    create_namespace: false
+    values_files:
+      - "/tmp/csv-processor-values-{{ inventory_hostname }}.yaml"
+    wait: true
+    wait_timeout: "5m"
+  register: helm_result
+
+- name: Remove temporary values file
+  file:
+    path: "/tmp/csv-processor-values-{{ inventory_hostname }}.yaml"
+    state: absent
+  changed_when: false
+
+- name: Deployment summary
+  debug:
+    msg: >-
+      [{{ inventory_hostname }}] {{ helm_release_name }}
+      namespace={{ helm_namespace }}
+      status={{ helm_result.status | default('ok') }}

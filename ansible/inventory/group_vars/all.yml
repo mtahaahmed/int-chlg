@@ -1,0 +1,4 @@
+---
+# Vars that apply to every cluster unless overridden at the host level.
+helm_chart_path: "{{ playbook_dir }}/../helm/csv-processor"
+helm_release_name: csv-processor

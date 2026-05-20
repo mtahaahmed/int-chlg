@@ -1,0 +1,37 @@
+---
+# Cluster inventory — each host represents one Kubernetes cluster.
+#
+# A single playbook run targets ALL clusters by default:
+#   ansible-playbook playbooks/deploy.yml
+#
+# To target a specific group or cluster:
+#   ansible-playbook playbooks/deploy.yml --limit production
+#   ansible-playbook playbooks/deploy.yml --limit prod-eu-west-1
+#
+# Add a new cluster by adding a new host entry with the four required vars:
+#   kubeconfig_path, k8s_context, environment, helm_namespace
+
+all:
+  children:
+
+    production:
+      hosts:
+        prod-eu-west-1:
+          kubeconfig_path: "~/.kube/prod-eu-west-1.yaml"
+          k8s_context: "arn:aws:eks:eu-west-1:111122223333:cluster/prod-csv-eu-west-1"
+          environment: prod
+          helm_namespace: csv-processor
+
+        prod-us-east-1:
+          kubeconfig_path: "~/.kube/prod-us-east-1.yaml"
+          k8s_context: "arn:aws:eks:us-east-1:111122223333:cluster/prod-csv-us-east-1"
+          environment: prod
+          helm_namespace: csv-processor
+
+    staging:
+      hosts:
+        staging-us-east-1:
+          kubeconfig_path: "~/.kube/staging.yaml"
+          k8s_context: "arn:aws:eks:us-east-1:111122223333:cluster/staging-csv"
+          environment: staging
+          helm_namespace: csv-processor-staging

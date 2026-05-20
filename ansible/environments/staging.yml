@@ -1,0 +1,15 @@
+---
+# Staging environment — referenced by all hosts with environment: staging
+csv_processor_image_repository: "your-registry/csv-processor"
+csv_processor_image_tag: "latest"
+csv_processor_replica_count: 1
+csv_processor_hpa_enabled: true
+csv_processor_hpa_min_replicas: 1
+csv_processor_hpa_max_replicas: 3
+csv_processor_hpa_cpu_utilization: 80
+csv_processor_hpa_memory_utilization: 85
+csv_processor_s3_bucket: "staging-csv-processor-files"
+csv_processor_aws_region: "us-east-1"
+csv_processor_iam_role_arn: "arn:aws:iam::111122223333:role/staging-csv-processor-s3-role"
+csv_processor_service_type: ClusterIP
+csv_processor_nginx_image: "nginx:1.27-alpine"
