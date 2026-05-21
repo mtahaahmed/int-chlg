@@ -1,0 +1,112 @@
+apiVersion: kops.k8s.io/v1alpha2
+kind: Cluster
+metadata:
+  name: csv-processor.k8s.local   # .k8s.local = gossip DNS, no Route53 needed
+spec:
+  kubernetesVersion: "1.29.0"
+  cloudProvider: aws
+  channel: stable
+
+  # State store — must match KOPS_STATE_STORE env var
+  configBase: s3://kops-state-csv-processor/csv-processor.k8s.local
+
+  # ── Networking ──────────────────────────────────────────────────────────────
+  networkCIDR: 10.0.0.0/16
+  subnets:
+    # Private subnets — nodes and masters live here
+    - name: private-us-east-1a
+      type: Private
+      zone: us-east-1a
+      cidr: 10.0.1.0/24
+    - name: private-us-east-1b
+      type: Private
+      zone: us-east-1b
+      cidr: 10.0.2.0/24
+    - name: private-us-east-1c
+      type: Private
+      zone: us-east-1c
+      cidr: 10.0.3.0/24
+    # Utility (public) subnets — NAT gateways and load balancers
+    - name: utility-us-east-1a
+      type: Utility
+      zone: us-east-1a
+      cidr: 10.0.10.0/24
+    - name: utility-us-east-1b
+      type: Utility
+      zone: us-east-1b
+      cidr: 10.0.11.0/24
+    - name: utility-us-east-1c
+      type: Utility
+      zone: us-east-1c
+      cidr: 10.0.12.0/24
+
+  topology:
+    masters: private
+    nodes: private
+    dns:
+      type: Private
+
+  networking:
+    cilium:
+      enableNodePort: true
+
+  # Internal load balancer for the API server (private cluster)
+  api:
+    loadBalancer:
+      type: Internal
+
+  # ── Control plane etcd ───────────────────────────────────────────────────────
+  etcdClusters:
+    - name: main
+      etcdMembers:
+        - name: a
+          instanceGroup: master-us-east-1a
+        - name: b
+          instanceGroup: master-us-east-1b
+        - name: c
+          instanceGroup: master-us-east-1c
+    - name: events
+      etcdMembers:
+        - name: a
+          instanceGroup: master-us-east-1a
+        - name: b
+          instanceGroup: master-us-east-1b
+        - name: c
+          instanceGroup: master-us-east-1c
+
+  # ── IAM & IRSA ───────────────────────────────────────────────────────────────
+  iam:
+    allowContainerRegistry: true
+    legacy: false
+    useServiceAccountExternalPermissions: true  # enables IRSA (pod-level IAM roles)
+
+  # OIDC provider backing IRSA — kops provisions this automatically
+  serviceAccountIssuerDiscovery:
+    discoveryStore: s3://kops-oidc-csv-processor
+    enableAWSOIDCProvider: true
+
+  # ── Cluster Autoscaler addon ─────────────────────────────────────────────────
+  # kops deploys and manages the autoscaler pod; each IG must carry the
+  # k8s.io/cluster-autoscaler/* cloudLabels for discovery (see ig-*.yaml).
+  clusterAutoscaler:
+    enabled: true
+    expander: least-waste
+    balanceSimilarNodeGroups: false
+    skipNodesWithLocalStorage: false
+    skipNodesWithSystemPods: true
+    awsUseStaticInstanceList: false
+    scaleDownUtilizationThreshold: "0.5"
+    scaleDownDelayAfterAdd: 10m
+    scaleDownUnneededTime: 10m
+    newPodScaleUpDelay: 0s
+
+  # ── Kubelet ──────────────────────────────────────────────────────────────────
+  kubelet:
+    anonymousAuth: false
+
+  # ── Access ───────────────────────────────────────────────────────────────────
+  # Restrict these CIDRs to your VPN / office range in production
+  kubernetesApiAccess:
+    - 10.0.0.0/8
+  sshAccess:
+    - 10.0.0.0/8

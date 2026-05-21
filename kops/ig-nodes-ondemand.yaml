@@ -1,0 +1,35 @@
+# On-demand baseline workers for stateful or interruption-sensitive workloads.
+#
+# Use these for:
+#   - Persistent workloads (databases, queues)
+#   - Jobs that are expensive to restart
+#   - Anything that cannot tolerate a 2-minute eviction notice
+#
+# minSize: 1 keeps at least one node warm at all times so the cluster has
+# guaranteed capacity even when spot pools are unavailable.
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-ondemand
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Node
+  machineType: m5.large
+  minSize: 1
+  maxSize: 5
+  subnets:
+    - private-us-east-1a
+    - private-us-east-1b
+    - private-us-east-1c
+
+  nodeLabels:
+    node-role: worker
+    node-lifecycle: on-demand
+    workload: stable
+
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"
+    k8s.io/cluster-autoscaler/node-template/label/node-lifecycle: on-demand

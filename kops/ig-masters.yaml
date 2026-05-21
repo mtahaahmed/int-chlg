@@ -1,0 +1,66 @@
+# Control-plane nodes — one per AZ for HA, always on-demand.
+# Spot interruptions on a master would cause cluster instability, so these are
+# intentionally excluded from mixed lifecycle.
+
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1a
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - private-us-east-1a
+  nodeLabels:
+    node-role: master
+    node-lifecycle: on-demand
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"
+
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1b
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - private-us-east-1b
+  nodeLabels:
+    node-role: master
+    node-lifecycle: on-demand
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"
+
+---
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: master-us-east-1c
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Master
+  machineType: t3.medium
+  minSize: 1
+  maxSize: 1
+  subnets:
+    - private-us-east-1c
+  nodeLabels:
+    node-role: master
+    node-lifecycle: on-demand
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"

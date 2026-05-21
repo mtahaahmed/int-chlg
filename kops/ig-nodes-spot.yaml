@@ -1,0 +1,54 @@
+# Spot-only workers for burst, batch, and stateless fault-tolerant workloads.
+#
+# These nodes carry a PreferNoSchedule taint so that only pods that explicitly
+# tolerate spot interruptions are scheduled here. Scale-to-zero (minSize: 0)
+# means no cost when idle.
+#
+# Use a wide variety of instance types — the more pools, the lower the
+# interruption rate and the faster autoscaler can find capacity.
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-spot
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Node
+  minSize: 0
+  maxSize: 20
+  subnets:
+    - private-us-east-1a
+    - private-us-east-1b
+    - private-us-east-1c
+
+  mixedInstancesPolicy:
+    instances:
+      - m5.xlarge
+      - m5a.xlarge
+      - m5n.xlarge
+      - m6i.xlarge
+      - m6a.xlarge
+      - c5.xlarge
+      - c5a.xlarge
+      - c6i.xlarge
+      - c6a.xlarge
+      - r5.xlarge
+    onDemandBase: 0
+    onDemandAboveBase: 0
+    spotAllocationStrategy: capacity-optimized
+
+  nodeLabels:
+    node-role: worker
+    node-lifecycle: spot
+    workload: burst
+
+  # Soft taint — scheduler avoids these nodes unless the pod tolerates spot
+  taints:
+    - spot=true:PreferNoSchedule
+
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"
+    k8s.io/cluster-autoscaler/node-template/label/node-lifecycle: spot
+    k8s.io/cluster-autoscaler/node-template/taint/spot: "true:PreferNoSchedule"

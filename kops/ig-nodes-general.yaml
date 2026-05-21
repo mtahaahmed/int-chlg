@@ -1,0 +1,48 @@
+# General-purpose workers — mixed spot + on-demand across all 3 AZs.
+#
+# Strategy:
+#   - onDemandBase: 1     → always keep 1 on-demand node as a stable baseline
+#   - onDemandAboveBase: 20 → 20% of additional nodes are on-demand, 80% spot
+#   - capacity-optimized  → AWS picks the spot pool with most available capacity
+#                           (lowers interruption rate vs. lowest-price)
+#
+# Multiple instance types are listed so AWS has more pools to draw from,
+# further reducing interruption risk.
+
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-general
+  labels:
+    kops.k8s.io/cluster: csv-processor.k8s.local
+spec:
+  role: Node
+  minSize: 2
+  maxSize: 10
+  subnets:
+    - private-us-east-1a
+    - private-us-east-1b
+    - private-us-east-1c
+
+  mixedInstancesPolicy:
+    instances:
+      - m5.large
+      - m5a.large
+      - m5n.large
+      - m5d.large
+      - m6i.large
+      - m6a.large
+      - m4.large
+    onDemandBase: 1
+    onDemandAboveBase: 20
+    spotAllocationStrategy: capacity-optimized
+
+  nodeLabels:
+    node-role: worker
+    node-lifecycle: mixed
+    workload: general
+
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/csv-processor.k8s.local: "owned"
+    k8s.io/cluster-autoscaler/node-template/label/node-lifecycle: mixed
