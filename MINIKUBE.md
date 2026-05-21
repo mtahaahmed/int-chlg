@@ -18,7 +18,13 @@ Run the full stack — FastAPI app, Nginx, Helm, HPA — on your local machine.
 ## Quick Start (TL;DR)
 
 ```bash
-minikube start --cpus 2 --memory 4096
+# Apple Silicon Mac
+minikube start --driver qemu --cpus 2 --memory 4096
+
+# Intel Mac / Linux with Colima
+export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
+minikube start --driver docker --cpus 2 --memory 4096
+
 minikube addons enable metrics-server
 eval $(minikube docker-env)
 docker build -t csv-processor:local .
@@ -39,9 +45,26 @@ minikube service csv-processor -n csv-processor
 
 ### 1. Start Minikube
 
+#### Apple Silicon Mac (recommended — QEMU driver)
+
+The `qemu` driver runs minikube directly via QEMU without going through Docker or
+Colima, so there is no arm64/amd64 architecture mismatch. QEMU must be installed
+(`brew install qemu` if missing).
+
 ```bash
-minikube start --cpus 2 --memory 4096 --driver docker
+minikube start --driver qemu --cpus 2 --memory 4096
 ```
+
+#### Linux / Intel Mac (Docker driver with Colima)
+
+Set `DOCKER_HOST` first — Colima uses its own socket, not `/var/run/docker.sock`:
+
+```bash
+export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
+minikube start --driver docker --cpus 2 --memory 4096
+```
+
+Add the export to `~/.zshrc` to persist it across terminals.
 
 Enable the **metrics-server** addon — required for HPA to read CPU/memory:
 
@@ -165,15 +188,12 @@ csv-processor-<hash>             2/2     Running   0
 ### 6. Access the app
 
 ```bash
-minikube service csv-processor --namespace csv-processor
-```
-
-Minikube opens the URL automatically. Alternatively, use port-forward:
-
-```bash
 kubectl port-forward svc/csv-processor 8080:80 -n csv-processor
 # → http://localhost:8080
 ```
+
+> `minikube service` does not work with the QEMU driver's builtin network.
+> `kubectl port-forward` works with every driver and is the recommended approach.
 
 ---
 
